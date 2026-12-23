@@ -17,7 +17,7 @@ import UserNotifications
 
     /// Lần đầu mở app thì xin quyền; những lần sau không hỏi lại.
     func start() async {
-        guard settings.alerts, await center.notificationSettings().authorizationStatus == .notDetermined else { return }
+        guard settings.alerts, await Self.permission() == .notDetermined else { return }
         await turnOn()
     }
 
@@ -35,7 +35,12 @@ import UserNotifications
     }
 
     var blocked: Bool {
-        get async { await center.notificationSettings().authorizationStatus == .denied }
+        get async { await Self.permission() == .denied }
+    }
+
+    /// Đọc ngoài main actor và chỉ trả về trạng thái: SDK macOS 15 chưa cho gửi `UNNotificationSettings` qua actor khác.
+    private nonisolated static func permission() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
     /// Luôn ghi nhớ trạng thái, kể cả khi đang tắt, để lúc bật lại không báo dồn chuyện cũ.
