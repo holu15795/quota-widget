@@ -1,12 +1,12 @@
 import QuotaCore
 import SwiftUI
 
-/// Trạng thái kéo: bật khi đang giữ ⌥ và chuột nằm trên widget.
+/// On while ⌥ is held and the pointer is over the widget.
 @MainActor final class DragState: ObservableObject {
     @Published var ready = false
 }
 
-/// Mỗi agent một vòng tròn. Vòng ngoài là khung ngắn (5 giờ), vòng trong là khung dài (tuần).
+/// One ring per agent. The outer ring is the short limit (5 hours), the inner one the long limit (weekly).
 struct QuotaView: View {
     static let cornerRadius: CGFloat = 22
 
@@ -34,8 +34,8 @@ struct QuotaView: View {
     }
 }
 
-/// Nền trong suốt, không làm nhòe, để vẫn đọc được nội dung phía sau.
-/// Viền sáng mảnh giữ cho widget có hình dạng rõ trên nền tối.
+/// A transparent background without blur, so the content behind stays readable.
+/// The thin bright border keeps the widget's shape visible on dark backgrounds.
 private struct CardSurface: View {
     let shape: RoundedRectangle
     let darkness: Double
@@ -51,7 +51,7 @@ private struct CardSurface: View {
 }
 
 private struct AgentRing: View {
-    /// Lớp lót ngay sau vòng và chữ, để đọc được trên trang nhiều chữ dù nền widget trong suốt.
+    /// A backing right behind the rings and labels, so they stay readable over dense text.
     static let backing = 0.45
 
     let reading: ProviderReading
@@ -70,7 +70,7 @@ private struct AgentRing: View {
                     Ring(percent: reading.windows[1].usedPercent, color: color(reading.windows[1]).opacity(0.7), width: 3)
                         .frame(width: 45, height: 45)
                 }
-                // Mức đỏ thì tô kín giữa vòng, để liếc qua cũng không nhầm với màu cam của Claude.
+                // At the red level the centre is filled, so a glance cannot confuse it with Claude's orange.
                 if let main, level(for: main.usedPercent) == .critical { Circle().fill(color(main)).frame(width: 36, height: 36) }
                 if let main { number(main) } else { Text("–").font(.system(size: 16, weight: .bold, design: .rounded)).opacity(0.6) }
             }
@@ -95,14 +95,14 @@ private struct AgentRing: View {
     private func number(_ window: QuotaWindow) -> some View {
         let value = Int(window.usedPercent.rounded())
         return HStack(alignment: .firstTextBaseline, spacing: 0.5) {
-            // Ba chữ số thì nhỏ lại để không chạm vòng trong.
+            // Three digits are smaller so they do not touch the inner ring.
             Text("\(value)").font(.system(size: value > 99 ? 12 : 15, weight: .bold, design: .rounded).monospacedDigit())
             Text("%").font(.system(size: value > 99 ? 7 : 8.5, weight: .bold, design: .rounded)).opacity(0.8)
         }
         .foregroundStyle(level(for: window.usedPercent) == .warning ? color(window) : .white)
     }
 
-    /// Bình thường là giờ hồi. Khi số đã cũ thì ghi lý do và giờ lấy số.
+    /// Normally the reset time. For old numbers, the reason and when they were read.
     private func captions(_ main: QuotaWindow?, stale: Bool) -> [String] {
         guard let main else { return [issue ?? language.text(vi: "đang lấy số…", en: "loading…")] }
         guard stale else {
@@ -163,7 +163,7 @@ private struct Ring: View {
 }
 
 extension ProviderID {
-    /// Màu để phân biệt, không phải màu hay logo chính thức của hãng.
+    /// Colours to tell agents apart, not the vendors' official colours or logos.
     var color: Color {
         switch self {
         case .claude: Color(red: 0.96, green: 0.62, blue: 0.47)

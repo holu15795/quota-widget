@@ -1,10 +1,10 @@
 import Foundation
 
-/// Ngôn ngữ giao diện. Mỗi câu chữ viết cả hai thứ tiếng cạnh nhau để không sót câu nào.
+/// The interface language. Every phrase is written in both languages side by side so none is missed.
 public enum Language: String, CaseIterable, Sendable {
     case en, vi
 
-    /// Theo ngôn ngữ đầu tiên của máy; không phải tiếng Việt thì dùng tiếng Anh.
+    /// Follows the Mac's first language; anything other than Vietnamese becomes English.
     public init(preferred: [String]) {
         self = preferred.first?.hasPrefix("vi") == true ? .vi : .en
     }

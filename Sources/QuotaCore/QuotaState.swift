@@ -13,14 +13,14 @@ public struct ProviderReading: Codable, Equatable, Sendable {
         self.issue = issue
     }
 
-    /// Số không còn chắc là đúng: lần hỏi gần nhất lỗi, đã quá giờ hồi, hoặc quá 15 phút chưa có số mới.
+    /// The number may be wrong: the last refresh failed, the reset time has passed, or it is over 15 minutes old.
     public func isStale(now: Date) -> Bool {
         guard issue == nil, let fetchedAt else { return true }
         return now.timeIntervalSince(fetchedAt) > 900 || windows.contains { $0.resetsAt.map { $0 <= now } ?? false }
     }
 }
 
-/// Lần mới thành công thì thay số; lỗi thì giữ số cũ và ghi lý do.
+/// A success replaces the numbers; a failure keeps the old ones and records why.
 public func merge(_ old: ProviderReading, with result: Result<[QuotaWindow], ProviderIssue>, now: Date) -> ProviderReading {
     switch result {
     case .success(let windows):

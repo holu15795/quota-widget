@@ -10,8 +10,8 @@ private func openPipes() -> Int {
     }.count
 }
 
-/// App chạy nhiều ngày và hỏi mỗi 5 phút, nên mỗi lần gọi phải đóng hết ống dữ liệu.
-/// Các test khác chạy song song cũng mở ống, nên dùng số lần gọi lớn hơn hẳn mức nhiễu đó.
+/// The app runs for days and asks every 5 minutes, so every call must close all of its pipes.
+/// Other tests running in parallel open pipes too, so make far more calls than that noise.
 @Test func repeatedCallsDoNotLeakPipes() async throws {
     let before = openPipes()
     for _ in 0..<60 {
@@ -20,7 +20,7 @@ private func openPipes() -> Int {
             URL(fileURLWithPath: "/bin/sh"), ["-c", "read a; echo '{\"id\":2}'; read b"],
             steps: [("{}", nil)], finalID: 2, timeout: .milliseconds(300))
     }
-    // Đợi hẹn giờ quá hạn và hẹn giờ SIGKILL nhả phiên cuối cùng.
+    // Wait for the timeout and SIGKILL timers to release the last session.
     try await Task.sleep(for: .milliseconds(1700))
     #expect(openPipes() - before < 30)
 }

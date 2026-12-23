@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// Chạy công cụ dòng lệnh của hãng, có giới hạn thời gian và không để lại tiến trình.
+/// Runs a vendor's command-line tool with a time limit and leaves no process behind.
 public struct ToolRunner: Sendable {
     let extraEnvironment: [String: String]
     let registry: ToolRegistry
@@ -11,13 +11,13 @@ public struct ToolRunner: Sendable {
         self.registry = registry
     }
 
-    /// Chạy tới khi công cụ kết thúc và trả về toàn bộ stdout, kèm cả stderr nếu `includeErrors`.
+    /// Runs until the tool exits and returns all of stdout, plus stderr if `includeErrors`.
     public func run(_ tool: URL, _ arguments: [String], timeout: Duration, includeErrors: Bool = false) async throws -> Data {
         try await ToolSession(steps: [], finalID: nil, includeErrors: includeErrors, registry: registry).start(tool, arguments, environment: environment, timeout: timeout)
     }
 
-    /// Nói chuyện bằng JSON từng dòng. Bước có `awaitID` phải được trả lời rồi mới gửi bước kế.
-    /// Trả về dòng có `id == finalID`, sau đó dừng công cụ.
+    /// Talks in JSON, one object per line. A step with `awaitID` must be answered before the next is sent.
+    /// Returns the line whose `id == finalID`, then stops the tool.
     public func converse(
         _ tool: URL, _ arguments: [String], steps: [(line: String, awaitID: Int?)], finalID: Int, timeout: Duration
     ) async throws -> Data {
@@ -34,7 +34,7 @@ public struct ToolRunner: Sendable {
     }
 }
 
-/// Các công cụ đang chạy, để dừng hết khi app thoát giữa chừng.
+/// The tools that are running, so all of them can be stopped if the app quits midway.
 public final class ToolRegistry: @unchecked Sendable {
     public static let shared = ToolRegistry()
     private let lock = NSLock()
@@ -54,9 +54,9 @@ public final class ToolRegistry: @unchecked Sendable {
     }
 }
 
-/// Một lần chạy. Mọi trạng thái chỉ được đụng tới trên `queue`.
+/// One run. All state is only touched on `queue`.
 private final class ToolSession: @unchecked Sendable {
-    /// Câu trả lời thật chỉ vài KB; dài hơn mức này là công cụ bị lỗi in lặp.
+    /// A real answer is a few KB; anything longer than this is a tool stuck printing.
     private static let maxOutput = 4 << 20
     private let queue = DispatchQueue(label: "quota.tool")
     private let registry: ToolRegistry
@@ -96,10 +96,10 @@ private final class ToolSession: @unchecked Sendable {
         process.standardOutput = output
         process.standardError = includeErrors ? output : FileHandle.nullDevice
         process.standardInput = finalID == nil ? FileHandle.nullDevice : input
-        // Công cụ có thể thoát trước khi ta ghi xong; không để SIGPIPE làm tắt cả app.
+        // The tool may exit before we finish writing; SIGPIPE must not take the app down.
         _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
 
-        // Công cụ đã thoát mà tiến trình con còn giữ ống thì không đợi con nữa.
+        // Once the tool has exited, do not wait for a child that still holds the pipe.
         process.terminationHandler = { _ in
             self.queue.asyncAfter(deadline: .now() + 0.5) {
                 self.process.terminationHandler = nil
@@ -120,7 +120,7 @@ private final class ToolSession: @unchecked Sendable {
         sendNextSteps()
     }
 
-    /// Đọc bằng DispatchIO thay cho `readabilityHandler`, vì cách kia không đóng ống sau mỗi lần gọi.
+    /// Reads with DispatchIO instead of `readabilityHandler`, which leaves pipes open after each call.
     private func startReading() {
         let descriptor = dup(output.fileHandleForReading.fileDescriptor)
         try? output.fileHandleForReading.close()
@@ -181,8 +181,8 @@ private final class ToolSession: @unchecked Sendable {
         continuation.resume(with: result)
     }
 
-    /// Dừng cả nhóm tiến trình, kể cả khi công cụ đã tự thoát mà để lại tiến trình con.
-    /// `Process` luôn cho công cụ đứng đầu một nhóm riêng, nên mã nhóm chính là mã tiến trình.
+    /// Stops the whole process group, even if the tool already exited and left children behind.
+    /// `Process` always makes the tool the leader of its own group, so the group ID is the process ID.
     private func stopProcess() {
         let pid = process.processIdentifier
         guard pid > 0 else { return }

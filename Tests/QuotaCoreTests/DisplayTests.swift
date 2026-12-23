@@ -74,7 +74,7 @@ private func used(_ percents: Double...) -> [QuotaWindow] {
 
 @Test func headlineOfNothingIsNil() { #expect(headline([]) == nil) }
 
-// MARK: Ngôn ngữ
+// MARK: Languages
 
 @Test(arguments: [
     (3 * 3600 + 50 * 60, "3h 50m left"), (2 * 3600 + 5 * 60, "2h 05m left"), (45 * 60, "45m left"), (20, "1m left"),

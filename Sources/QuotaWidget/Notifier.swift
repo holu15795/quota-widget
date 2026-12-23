@@ -2,7 +2,7 @@ import AppKit
 import QuotaCore
 import UserNotifications
 
-/// Gửi thông báo macOS khi quota chạm mức đỏ và khi đã hồi.
+/// Sends macOS notifications when a limit turns red and when it recovers.
 @MainActor final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     private let settings: Settings
     private var tracker: AlertTracker
@@ -15,14 +15,14 @@ import UserNotifications
         center.delegate = self
     }
 
-    /// Lần đầu mở app thì xin quyền; những lần sau không hỏi lại.
+    /// Asks for permission the first time the app opens, and never again after that.
     func start() async {
         guard settings.alerts, await Self.permission() == .notDetermined else { return }
         await turnOn()
     }
 
-    /// Xin quyền nếu cần và gửi một thông báo xác nhận, để người dùng thấy ngay là nó hoạt động.
-    /// Trả về false nếu macOS đang chặn.
+    /// Asks for permission if needed and sends a confirmation, so it is clear right away that it works.
+    /// Returns false if macOS is blocking notifications.
     @discardableResult func turnOn() async -> Bool {
         settings.alerts = true
         guard await Self.askPermission() else { return false }
@@ -38,8 +38,8 @@ import UserNotifications
         get async { await Self.permission() == .denied }
     }
 
-    // Swift 6.1 với SDK macOS 15 không cho chuyển các đối tượng thông báo qua lại main actor,
-    // nên hai hàm này chạy hẳn bên ngoài và chỉ trả về giá trị đơn giản.
+    // With the macOS 15 SDK, Swift 6.1 does not let notification objects cross the main actor,
+    // so these two run entirely outside it and return only simple values.
     private nonisolated static func permission() async -> UNAuthorizationStatus {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
@@ -48,7 +48,7 @@ import UserNotifications
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) == true
     }
 
-    /// Luôn ghi nhớ trạng thái, kể cả khi đang tắt, để lúc bật lại không báo dồn chuyện cũ.
+    /// Keeps track even while alerts are off, so turning them on does not report old news.
     func check(_ id: ProviderID, _ windows: [QuotaWindow]) {
         let alerts = tracker.update(id, windows)
         guard !alerts.isEmpty else { return }
@@ -68,7 +68,7 @@ import UserNotifications
         center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
     }
 
-    /// Vẫn hiện thông báo khi chính app này đang ở phía trước, ví dụ lúc đang mở menu.
+    /// Shows notifications even when this app is in front, for example while its menu is open.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {

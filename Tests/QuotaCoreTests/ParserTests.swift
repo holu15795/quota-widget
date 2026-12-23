@@ -132,7 +132,7 @@ func antigravityWithoutGeminiNumbersIsUnreadable(groups: String) {
     #expect(try AntigravityParser.parse(reply) == [QuotaWindow(minutes: 10080, usedPercent: 0, resetsAt: nil)])
 }
 
-// MARK: Không để khung này bị hiểu nhầm là khung khác
+// MARK: One limit must never pass for another
 
 @Test func antigravityBucketWithoutNumberIsUnreadable() {
     #expect(throws: ProviderIssue.unreadable) {
@@ -158,7 +158,7 @@ func antigravityWithoutGeminiNumbersIsUnreadable(groups: String) {
     #expect(abs(try #require(windows[0].resetsAt).timeIntervalSince(date("2026-12-23T07:09:49Z"))) < 1)
 }
 
-// MARK: Số vô lý
+// MARK: Impossible numbers
 
 @Test(arguments: [-8400, 1e30, 1001, Double.infinity, Double.nan])
 func impossibleNumbersAreUnreadable(used: Double) {

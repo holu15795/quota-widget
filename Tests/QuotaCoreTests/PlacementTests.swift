@@ -2,7 +2,7 @@ import CoreGraphics
 import Testing
 @testable import QuotaCore
 
-// Tọa độ AppKit: gốc ở góc dưới bên trái.
+// AppKit coordinates: the origin is at the bottom left.
 private let main = CGRect(x: 0, y: 0, width: 1440, height: 875)
 private let side = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
 private let size = CGSize(width: 300, height: 120)

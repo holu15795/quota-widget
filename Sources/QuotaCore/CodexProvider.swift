@@ -2,7 +2,7 @@ import Foundation
 
 public protocol QuotaProvider: Sendable {
     var id: ProviderID { get }
-    /// Hỏi công cụ của hãng. Lỗi luôn là `ProviderIssue`.
+    /// Asks the vendor's tool. Errors are always a `ProviderIssue`.
     func fetch() async throws -> [QuotaWindow]
 }
 

@@ -1,11 +1,11 @@
 import Foundation
 import QuotaCore
 
-/// Thiết lập của người dùng, tự lưu vào UserDefaults.
+/// The user's settings, saved to UserDefaults automatically.
 @MainActor final class Settings: ObservableObject {
     private let store = UserDefaults.standard
 
-    /// Độ đậm của nền, 0 là trong suốt hoàn toàn.
+    /// How dark the background is; 0 is fully transparent.
     @Published var opacity: Double { didSet { store.set(opacity, forKey: "darkness") } }
     @Published var enabled: Set<ProviderID> { didSet { store.set(enabled.map(\.rawValue), forKey: "enabled") } }
     @Published var visible: Bool { didSet { store.set(visible, forKey: "visible") } }

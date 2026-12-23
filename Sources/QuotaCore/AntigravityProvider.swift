@@ -23,8 +23,8 @@ public enum AntigravityParser {
         var command: Command
     }
 
-    /// `data` gồm cả lời báo lỗi của công cụ; dữ liệu nằm trên một dòng bắt đầu bằng `{`.
-    /// Google trả về phần còn lại; đổi sang phần đã dùng. Chỉ lấy nhóm model Gemini.
+    /// `data` includes the tool's error text; the reply is on one line that starts with `{`.
+    /// Google reports what is left; this converts it to what is used. Only the Gemini model group is read.
     public static func parse(_ data: Data) throws -> [QuotaWindow] {
         let text = String(decoding: data, as: UTF8.self)
         let lines = text.split(separator: "\n").filter { $0.hasPrefix("{") }
@@ -36,7 +36,7 @@ public enum AntigravityParser {
         else { throw ProviderIssue.unreadable }
         let windows = try [("5h", 300), ("weekly", 10080)].compactMap { key, minutes -> QuotaWindow? in
             guard let bucket = gemini.buckets.first(where: { $0.window == key }) else { return nil }
-            // Có khung mà thiếu số thì không đoán: có thể là đã hết.
+            // A limit without a number is not guessed at: it may mean nothing is left.
             guard let remaining = bucket.remaining_fraction else { throw ProviderIssue.unreadable }
             return QuotaWindow(minutes: minutes, usedPercent: (1 - remaining) * 100, resetsAt: bucket.reset_time.flatMap(date))
         }

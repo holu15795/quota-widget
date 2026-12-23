@@ -17,7 +17,7 @@ public func countdown(to date: Date?, language: Language, now: Date) -> String {
     return language.text(vi: "còn \(left)", en: "\(left) left")
 }
 
-/// Khoảng thời gian viết gọn, ví dụ "3g05" hoặc "3h 05m".
+/// A short duration, such as "3h 05m".
 func duration(until date: Date, language: Language, now: Date) -> String {
     let seconds = Int(date.timeIntervalSince(now))
     let days = seconds / 86400
@@ -48,7 +48,7 @@ public func issueText(_ issue: ProviderIssue, language: Language) -> String {
     }
 }
 
-/// Khung giờ được hiện số to: khung ngắn nhất, trừ khi khung khác đã vào mức cảnh báo và căng hơn.
+/// The limit shown as the big number: the shortest one, unless another is at the warning level and tighter.
 public func headline(_ windows: [QuotaWindow]) -> QuotaWindow? {
     guard let first = windows.first, let tightest = windows.max(by: { $0.usedPercent < $1.usedPercent }) else { return nil }
     return level(for: tightest.usedPercent) != .normal && tightest.usedPercent > first.usedPercent ? tightest : first

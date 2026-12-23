@@ -2,11 +2,11 @@ import AppKit
 import Network
 import QuotaCore
 
-/// Hỏi quota định kỳ và giữ số mới nhất của từng agent.
+/// Asks for quota regularly and keeps the latest numbers of each agent.
 @MainActor final class Refresher: ObservableObject {
     @Published private(set) var readings: [ProviderReading]
 
-    /// Được gọi mỗi khi có số mới lấy thành công.
+    /// Called whenever new numbers arrive.
     var onSuccess: ((ProviderID, [QuotaWindow]) -> Void)?
 
     private let settings: Settings
@@ -14,7 +14,7 @@ import QuotaCore
     private let network = NWPathMonitor()
     private var online: Bool?
     private var running: Set<ProviderID> = []
-    /// Được yêu cầu làm mới trong lúc đang hỏi, nên phải hỏi lại khi xong.
+    /// Asked to refresh while already asking, so ask again when done.
     private var pending: Set<ProviderID> = []
     private var timer: Timer?
 
@@ -26,7 +26,7 @@ import QuotaCore
     }
 
     func start() {
-        // Lần báo đầu tiên của bộ theo dõi mạng cũng là lần làm mới đầu tiên.
+        // The network monitor's first report is also the first refresh.
         network.pathUpdateHandler = { path in
             let online = path.status == .satisfied
             Task { @MainActor in self.networkChanged(online: online) }
@@ -40,14 +40,14 @@ import QuotaCore
 
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in
-                // Vừa thức thì Wi-Fi thường chưa lên.
+                // Wi-Fi is usually not up yet right after waking.
                 try? await Task.sleep(for: .seconds(5))
                 self.refreshNow()
             }
         }
     }
 
-    /// Wi-Fi báo thay đổi rất thường xuyên; chỉ làm mới khi có mạng lại hoặc vừa mất mạng.
+    /// Wi-Fi reports changes very often; only refresh when the network comes back or has just gone.
     func networkChanged(online: Bool) {
         guard self.online != online else { return }
         self.online = online
@@ -59,7 +59,7 @@ import QuotaCore
     }
 
     private func refresh(_ provider: any QuotaProvider) {
-        // Khi mất mạng, công cụ Claude vẫn in số cũ mà không báo, nên không hỏi.
+        // While offline, Claude's tool prints old numbers without saying so, so do not ask.
         guard online != false else {
             update(provider.id, .failure(.offline))
             return
@@ -77,7 +77,7 @@ import QuotaCore
             }
             running.remove(provider.id)
             let askAgain = pending.remove(provider.id) != nil
-            // Mất mạng giữa chừng thì câu trả lời có thể là số cũ; `refresh` sẽ ghi là mất mạng.
+            // If the network dropped midway the answer may be old; `refresh` will record it as offline.
             if askAgain || online == false {
                 refresh(provider)
             } else {

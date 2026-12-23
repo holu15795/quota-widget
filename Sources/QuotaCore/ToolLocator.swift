@@ -1,6 +1,6 @@
 import Foundation
 
-/// Tìm công cụ của hãng trên máy. Gọi lại ở mỗi lần làm mới vì app cập nhật sẽ đổi đường dẫn.
+/// Finds the vendors' tools on this Mac. Called on every refresh, because app updates change the paths.
 public struct ToolLocator: Sendable {
     let home: URL
     let applications: URL

@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// Vị trí (góc dưới bên trái) để đặt widget. `savedTopLeft` là góc trên bên trái đã lưu,
-/// nhờ vậy widget cao thêm thì mọc xuống dưới. Màn hình cũ không còn thì về góc trên bên phải.
+/// Where to put the widget (bottom-left corner). `savedTopLeft` is the saved top-left corner,
+/// so a taller widget grows downwards. If its screen is gone, it goes to the top right of the main one.
 public func placement(savedTopLeft: CGPoint?, size: CGSize, screens: [CGRect], primary: CGRect) -> CGPoint {
     let margin: CGFloat = 16
     let home = CGPoint(x: primary.maxX - size.width - margin, y: primary.maxY - size.height - margin)

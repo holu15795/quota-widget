@@ -8,7 +8,7 @@ public struct ClaudeProvider: QuotaProvider {
 
     public func fetch() async throws -> [QuotaWindow] {
         guard let tool = locator.locate(id) else { throw ProviderIssue.notInstalled }
-        // Không lưu phiên và không nạp plugin, để mỗi lần hỏi không để lại file trong ~/.claude/projects.
+        // No saved session and no plugins, so asking leaves no files in ~/.claude/projects.
         let reply = try await ToolRunner().run(
             tool,
             ["-p", "/usage", "--output-format", "json", "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config"],
@@ -17,7 +17,7 @@ public struct ClaudeProvider: QuotaProvider {
     }
 }
 
-/// Claude Code trả về câu chữ tiếng Anh, không có dữ liệu cấu trúc. Dòng cần đọc có dạng:
+/// Claude Code answers in English prose, with no structured data. The lines to read look like:
 /// `Current session: 21% used · 1h 28m of 5h · resets Dec 23 at 1:20pm (Asia/Saigon)`
 public enum ClaudeParser {
     private struct Reply: Decodable { var result: String? }
@@ -31,12 +31,12 @@ public enum ClaudeParser {
             else { return nil }
             return QuotaWindow(minutes: minutes, usedPercent: used, resetsAt: resetDate(in: line, now: now, timeZone: timeZone))
         }
-        // Có số tuần mà không thấy số phiên là chữ đã đổi; hiện riêng số tuần sẽ bị hiểu nhầm là còn nhiều.
+        // A weekly number without a session number means the wording changed; showing it alone would look like plenty is left.
         if let first = windows.first {
             guard first.minutes == 300 else { throw ProviderIssue.unreadable }
             return windows
         }
-        // Khi chưa đăng nhập, lệnh chỉ in chi phí của phiên.
+        // When signed out, the command only prints the cost of the session.
         throw text.contains("Estimated cost:") ? ProviderIssue.notSignedIn : .unreadable
     }
 
@@ -48,7 +48,7 @@ public enum ClaudeParser {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = match.6.flatMap { TimeZone(identifier: String($0)) } ?? timeZone
         let year = calendar.component(.year, from: now)
-        // Chữ không có năm: chọn năm cho ra ngày gần hiện tại nhất.
+        // The text has no year: pick the one that lands closest to now.
         return [year - 1, year, year + 1].compactMap { year in
             calendar.date(from: DateComponents(
                 year: year, month: month + 1, day: day,

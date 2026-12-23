@@ -20,7 +20,7 @@ private func isRunning(_ marker: String) throws -> Bool {
 }
 
 @Test func runStopsHungToolAndItsChildren() async throws {
-    // 987.125 và 987.25 là số giây riêng để tìm đúng tiến trình của test này.
+    // 987.125 and 987.25 are unusual durations, used to find exactly this test's processes.
     let start = Date()
     await #expect(throws: ProviderIssue.timedOut) {
         _ = try await ToolRunner().run(sh, ["-c", "sleep 987.125 & sleep 987.25"], timeout: .seconds(1))
@@ -46,7 +46,7 @@ private func isRunning(_ marker: String) throws -> Bool {
 
 @Test func runReportsMissingTool() async throws {
     await #expect(throws: ProviderIssue.notInstalled) {
-        _ = try await ToolRunner().run(URL(fileURLWithPath: "/khong/co"), [], timeout: .seconds(5))
+        _ = try await ToolRunner().run(URL(fileURLWithPath: "/does/not/exist"), [], timeout: .seconds(5))
     }
 }
 
@@ -58,9 +58,9 @@ private func isRunning(_ marker: String) throws -> Bool {
 }
 
 @Test func converseWaitsForReplyBeforeNextLine() async throws {
-    // Kịch bản giả: chỉ trả lời câu 2 nếu câu 1 đã được trả lời.
+    // A fake script: it only answers question 2 if question 1 was answered.
     let script = """
-    read a; echo 'log rác'; echo '{"id":1,"result":{}}'
+    read a; echo 'log noise'; echo '{"id":1,"result":{}}'
     read b; read c; echo "{\\"id\\":2,\\"result\\":{\\"echo\\":$c}}"
     sleep 987.375
     """
@@ -80,23 +80,23 @@ private func isRunning(_ marker: String) throws -> Bool {
 }
 
 @Test func runCanIncludeErrorText() async throws {
-    let out = try await ToolRunner().run(sh, ["-c", "echo loi >&2; exit 1"], timeout: .seconds(5), includeErrors: true)
-    #expect(String(decoding: out, as: UTF8.self) == "loi\n")
+    let out = try await ToolRunner().run(sh, ["-c", "echo failed >&2; exit 1"], timeout: .seconds(5), includeErrors: true)
+    #expect(String(decoding: out, as: UTF8.self) == "failed\n")
 }
 
-// MARK: Không để lại tiến trình
+// MARK: No process left behind
 
 @Test func runStopsChildrenLeftBehindByAFinishedTool() async throws {
-    let out = try await ToolRunner().run(sh, ["-c", "sleep 987.5 >/dev/null 2>&1 & echo xong"], timeout: .seconds(5))
-    #expect(String(decoding: out, as: UTF8.self) == "xong\n")
+    let out = try await ToolRunner().run(sh, ["-c", "sleep 987.5 >/dev/null 2>&1 & echo done"], timeout: .seconds(5))
+    #expect(String(decoding: out, as: UTF8.self) == "done\n")
     try await Task.sleep(for: .milliseconds(1500))
     #expect(try !isRunning("sleep 987.5"))
 }
 
 @Test func runReturnsWhenOnlyAChildKeepsTheOutputOpen() async throws {
     let start = Date()
-    let out = try await ToolRunner().run(sh, ["-c", "sleep 987.625 & echo xong"], timeout: .seconds(10))
-    #expect(String(decoding: out, as: UTF8.self) == "xong\n")
+    let out = try await ToolRunner().run(sh, ["-c", "sleep 987.625 & echo done"], timeout: .seconds(10))
+    #expect(String(decoding: out, as: UTF8.self) == "done\n")
     #expect(Date().timeIntervalSince(start) < 5)
     try await Task.sleep(for: .milliseconds(1500))
     #expect(try !isRunning("sleep 987.625"))

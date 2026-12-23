@@ -3,7 +3,7 @@ import QuotaCore
 import Testing
 @testable import QuotaWidget
 
-/// Agent giả: mỗi lần hỏi trả về số kế tiếp, sau một khoảng chờ.
+/// A fake agent: each call returns the next number after a delay.
 private actor FakeProvider: QuotaProvider {
     nonisolated let id: ProviderID
     private let delay: Int
@@ -38,7 +38,7 @@ private actor FakeProvider: QuotaProvider {
         #expect(used(refresher) == 22)
     }
 
-    /// Hỏi lại một agent không được kéo theo agent khác, nếu không hai agent kích nhau mãi.
+    /// Asking one agent again must not trigger the others, or two agents would keep setting each other off.
     @Test func askingAgainDoesNotSetOffTheOthers() async throws {
         let claude = FakeProvider([1], delay: 100), codex = FakeProvider([2], id: .codex, delay: 150)
         let refresher = Refresher(settings: Settings(), providers: [claude, codex])

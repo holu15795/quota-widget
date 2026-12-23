@@ -2,7 +2,7 @@ import AppKit
 import QuotaCore
 import ServiceManagement
 
-/// Icon trên thanh menu và mọi thiết lập của widget.
+/// The menu bar icon and all of the widget's settings.
 @MainActor final class StatusMenu: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let settings: Settings
@@ -22,7 +22,7 @@ import ServiceManagement
         item.menu = menu
     }
 
-    /// Dựng lại mỗi lần mở để dấu chọn luôn đúng với trạng thái thật.
+    /// Rebuilt every time it opens, so the checkmarks always match the real state.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         add(menu, settings.visible ? text(vi: "Ẩn widget", en: "Hide widget") : text(vi: "Hiện widget", en: "Show widget"), #selector(toggleVisible))
@@ -95,7 +95,7 @@ import ServiceManagement
         }
     }
 
-    /// Khi macOS đang chặn thì bấm vào sẽ chỉ chỗ mở, thay vì để dấu chọn mà không báo gì.
+    /// If macOS is blocking notifications, say where to allow them instead of showing a checkmark that does nothing.
     @objc private func toggleAlerts() {
         Task {
             if settings.alerts, await !notifier.blocked {

@@ -20,7 +20,7 @@ import QuotaCore
         refresher.start()
         Task { await notifier.start() }
 
-        // `pkill` hoặc tắt máy cũng phải thoát đàng hoàng. Dùng hàm rỗng thay vì SIG_IGN để công cụ con không thừa hưởng.
+        // `pkill` and shutdown must also quit cleanly. An empty handler, unlike SIG_IGN, is not inherited by child tools.
         signal(SIGTERM) { _ in }
         let quitSignal = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
         quitSignal.setEventHandler { NSApp.terminate(nil) }

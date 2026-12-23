@@ -5,8 +5,8 @@ public enum QuotaAlert: Equatable, Sendable {
     case recovered(ProviderID, QuotaWindow)
 }
 
-/// Nhớ khung nào đã báo để mỗi lần cạn chỉ báo một lần, kể cả sau khi mở lại app.
-/// Báo khi chạm mức đỏ, và chỉ coi là đã hồi khi xuống dưới mức vàng, để số nhấp nhô quanh 90% không báo lặp.
+/// Remembers which limits were already reported, so each one alerts once, even after a relaunch.
+/// Alerts at the red level, and counts as recovered only below the yellow level, so hovering around 90% does not repeat.
 public struct AlertTracker: Codable, Equatable, Sendable {
     private struct Alerted: Codable, Equatable, Sendable { var resetsAt: Date? }
     private var alerted: [String: Alerted] = [:]
@@ -27,7 +27,7 @@ public struct AlertTracker: Codable, Equatable, Sendable {
         }
     }
 
-    /// Giờ hồi dời xa hơn nửa khung nghĩa là khung mới, dù máy ngủ nên không thấy lúc hồi.
+    /// A reset time that moved by more than half the window means a new window, even if the Mac slept through the reset.
     private func isLater(_ window: QuotaWindow, than old: Date?) -> Bool {
         guard let old, let new = window.resetsAt else { return false }
         return new.timeIntervalSince(old) > Double(window.minutes) * 30
