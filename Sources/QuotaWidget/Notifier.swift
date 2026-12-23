@@ -25,7 +25,7 @@ import UserNotifications
     /// Trả về false nếu macOS đang chặn.
     @discardableResult func turnOn() async -> Bool {
         settings.alerts = true
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
+        guard await Self.askPermission() else { return false }
         post(
             title: settings.language.text(vi: "Đã bật báo quota", en: "Quota alerts are on"),
             body: settings.language.text(
@@ -38,9 +38,14 @@ import UserNotifications
         get async { await Self.permission() == .denied }
     }
 
-    /// Đọc ngoài main actor và chỉ trả về trạng thái: SDK macOS 15 chưa cho gửi `UNNotificationSettings` qua actor khác.
+    // Swift 6.1 với SDK macOS 15 không cho chuyển các đối tượng thông báo qua lại main actor,
+    // nên hai hàm này chạy hẳn bên ngoài và chỉ trả về giá trị đơn giản.
     private nonisolated static func permission() async -> UNAuthorizationStatus {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    private nonisolated static func askPermission() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) == true
     }
 
     /// Luôn ghi nhớ trạng thái, kể cả khi đang tắt, để lúc bật lại không báo dồn chuyện cũ.
