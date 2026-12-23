@@ -73,7 +73,7 @@ Yellow starts at 70%, red at 90%. A faded ring means old data; the reason and th
 
 - Claude Code only reports usage as English text, so a wording change there will break the Claude ring until it is fixed here.
 - If Claude's server fails while you are online, Claude Code may print old numbers without saying so.
-- Developed and used on Apple silicon with macOS 27. It compiles for Intel, but has not been run there or on older macOS versions.
+- Developed and used on Apple silicon with macOS 27. The build and tests also pass on macOS 15, macOS 26 and Intel, but nobody has reported using the widget there yet.
 - Tools installed through nvm, volta or bun are not found, and custom proxy or config-folder variables are not passed on.
 - It cannot appear above the lock screen or macOS security dialogs.
 
@@ -86,7 +86,7 @@ swift test
 ./scripts/build-app.sh
 ```
 
-`Sources/QuotaCore` finds the tools, runs them and reads their output. `Sources/QuotaWidget` is the window, menu and notifications. Code comments are in Vietnamese.
+`Sources/QuotaCore` finds the tools, runs them and reads their output. `Sources/QuotaWidget` is the window, menu and notifications.
 
 To change the icon, edit `scripts/make-icon.swift`, then run:
 
