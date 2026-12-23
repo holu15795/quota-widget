@@ -20,3 +20,14 @@ public struct QuotaWindow: Codable, Equatable, Sendable {
 public enum ProviderIssue: String, Error, Codable, Sendable {
     case notInstalled, notSignedIn, unreadable, timedOut, offline
 }
+
+/// Chặn số không thể có thật, để widget không bao giờ hiện hay lưu chúng.
+/// Vượt 100% một chút là có thật ở vài gói; âm rất nhỏ là do làm tròn.
+public func checked(_ windows: [QuotaWindow]) throws -> [QuotaWindow] {
+    try windows.map { window in
+        guard window.usedPercent > -0.5, window.usedPercent <= 1000 else { throw ProviderIssue.unreadable }
+        var window = window
+        window.usedPercent = max(0, window.usedPercent)
+        return window
+    }
+}

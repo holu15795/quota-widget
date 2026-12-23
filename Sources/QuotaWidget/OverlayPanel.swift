@@ -71,12 +71,17 @@ import SwiftUI
         let timer = Timer(timeInterval: 0.1, repeats: true) { _ in
             MainActor.assumeIsolated { self.updateDragReady() }
         }
+        timer.tolerance = 0.05
         RunLoop.main.add(timer, forMode: .common)
         hoverTimer = timer
     }
 
     private func updateDragReady() {
-        guard dragOffset == nil else { return }
+        if dragOffset != nil {
+            // Khóa màn hình giữa lúc kéo thì không có sự kiện nhả chuột; tự kết thúc để không chặn chuột mãi.
+            guard NSEvent.pressedMouseButtons & 1 == 0 else { return }
+            endDrag()
+        }
         let hovering = isVisible && frame.contains(NSEvent.mouseLocation)
         let ready = hovering && NSEvent.modifierFlags.contains(.option)
         if drag.ready != ready { drag.ready = ready }
@@ -98,6 +103,12 @@ import SwiftUI
         }
     }
 
+    private func endDrag() {
+        dragOffset = nil
+        settings.topLeft = CGPoint(x: frame.minX, y: frame.maxY)
+        place()
+    }
+
     override func sendEvent(_ event: NSEvent) {
         let mouse = NSEvent.mouseLocation
         switch event.type {
@@ -108,9 +119,7 @@ import SwiftUI
             setFrameOrigin(CGPoint(x: mouse.x - offset.x, y: mouse.y - offset.y))
         case .leftMouseUp:
             guard dragOffset != nil else { return }
-            dragOffset = nil
-            settings.topLeft = CGPoint(x: frame.minX, y: frame.maxY)
-            place()
+            endDrag()
             updateDragReady()
         default:
             super.sendEvent(event)

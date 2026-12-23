@@ -107,7 +107,7 @@ private struct AgentRing: View {
         guard let main else { return [issue ?? language.text(vi: "đang lấy số…", en: "loading…")] }
         guard stale else {
             let left = countdown(to: main.resetsAt, language: language, now: now)
-            return [main == reading.windows.first ? left : "\(windowName(minutes: main.minutes, language: language)) \(left)"]
+            return [main.minutes == 300 ? left : "\(windowName(minutes: main.minutes, language: language)) \(left)"]
         }
         let time = reading.fetchedAt.map { fetched in
             guard Calendar.current.isDate(fetched, inSameDayAs: now) else {

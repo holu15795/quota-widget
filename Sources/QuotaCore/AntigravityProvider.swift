@@ -23,24 +23,30 @@ public enum AntigravityParser {
         var command: Command
     }
 
-    /// `data` gồm cả lời báo lỗi của công cụ; dữ liệu nằm trên dòng bắt đầu bằng `{`.
+    /// `data` gồm cả lời báo lỗi của công cụ; dữ liệu nằm trên một dòng bắt đầu bằng `{`.
     /// Google trả về phần còn lại; đổi sang phần đã dùng. Chỉ lấy nhóm model Gemini.
     public static func parse(_ data: Data) throws -> [QuotaWindow] {
         let text = String(decoding: data, as: UTF8.self)
-        guard let json = text.split(separator: "\n").first(where: { $0.hasPrefix("{") }) else {
+        let lines = text.split(separator: "\n").filter { $0.hasPrefix("{") }
+        guard !lines.isEmpty else {
             throw text.localizedCaseInsensitiveContains("sign in") ? ProviderIssue.notSignedIn : .unreadable
         }
-        guard let reply = try? JSONDecoder().decode(Reply.self, from: Data(json.utf8)),
+        guard let reply = lines.lazy.compactMap({ try? JSONDecoder().decode(Reply.self, from: Data($0.utf8)) }).first,
             let gemini = reply.command.data.groups.first(where: { $0.name.hasPrefix("Gemini") })
         else { throw ProviderIssue.unreadable }
-        let windows = [("5h", 300), ("weekly", 10080)].compactMap { key, minutes -> QuotaWindow? in
-            guard let bucket = gemini.buckets.first(where: { $0.window == key }), let remaining = bucket.remaining_fraction
-            else { return nil }
-            return QuotaWindow(
-                minutes: minutes, usedPercent: (1 - remaining) * 100,
-                resetsAt: bucket.reset_time.flatMap { ISO8601DateFormatter().date(from: $0) })
+        let windows = try [("5h", 300), ("weekly", 10080)].compactMap { key, minutes -> QuotaWindow? in
+            guard let bucket = gemini.buckets.first(where: { $0.window == key }) else { return nil }
+            // Có khung mà thiếu số thì không đoán: có thể là đã hết.
+            guard let remaining = bucket.remaining_fraction else { throw ProviderIssue.unreadable }
+            return QuotaWindow(minutes: minutes, usedPercent: (1 - remaining) * 100, resetsAt: bucket.reset_time.flatMap(date))
         }
         guard !windows.isEmpty else { throw ProviderIssue.unreadable }
         return windows
+    }
+
+    private static func date(_ text: String) -> Date? {
+        let precise = ISO8601DateFormatter()
+        precise.formatOptions.insert(.withFractionalSeconds)
+        return ISO8601DateFormatter().date(from: text) ?? precise.date(from: text)
     }
 }

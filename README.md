@@ -1,14 +1,31 @@
+<div align="center">
+
 # Quota Widget
 
-A small, see-through macOS widget that floats above everything and shows how much of your AI quota you have used: Claude, ChatGPT (Codex) and Gemini (Antigravity).
+**See how much Claude, Codex and Gemini you have left, without leaving what you're doing.**
 
-![Quota Widget over a document, a dark window and a colourful wallpaper](docs/screenshot.png)
+A see-through macOS widget that floats above every window.
 
-- **Always visible, never in the way.** It stays on top of every window and Space, and clicks pass straight through it.
-- **Never touches your credentials.** It does not read passwords, tokens, cookies or the Keychain. It runs each vendor's own command-line tool, the one you signed in to yourself, and reads what it prints.
-- **Costs no quota.** It never sends a prompt to a model.
-- **Tells you when it matters.** A macOS notification when a limit reaches 90%, and another when it is back.
-- English and Vietnamese.
+[![Tests](https://github.com/holu15795/quota-widget/actions/workflows/test.yml/badge.svg)](https://github.com/holu15795/quota-widget/actions/workflows/test.yml)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+<img src="docs/demo.gif" width="720" alt="The widget floats over a code editor, fades when the pointer reaches it, then its Claude ring turns yellow and red as usage climbs">
+
+<sub>Demo with sample numbers.</sub>
+
+</div>
+
+## Why you might like it
+
+- **It's just there.** No menu to open and no window to switch to. It stays on top of every app, on every Space.
+- **It stays out of the way.** Clicks pass straight through, and it fades when your pointer reaches it so you can read what's underneath.
+- **It never touches your credentials.** No tokens, no cookies, no Keychain. It runs each vendor's own command-line tool, the one you signed in to yourself, and reads what it prints.
+- **It costs no quota.** It never sends a prompt to a model.
+- **It warns you in time.** One notification when a limit reaches 90%, another when it's back.
+- **It's small.** Native Swift with no third-party dependencies. English and Vietnamese.
+
+![The widget over a document, a dark window and a colourful wallpaper](docs/screenshot.png)
 
 ## Install
 
@@ -42,13 +59,13 @@ Command-line tools are looked up in `/opt/homebrew/bin`, `/usr/local/bin` and `~
 - **Move it:** hold **⌥ Option** over the widget and drag.
 - **Settings:** click the gauge icon in the menu bar.
 
-The number in the middle is the percentage **used** of the shortest limit. The outer ring is that limit and the inner ring is the weekly one. When the weekly limit is tighter and at 70% or more, the number switches to it and says so.
+The number in the middle is the percentage **used** of the shortest limit, normally the 5-hour one; any other limit is named below it. The outer ring is that limit and the inner ring is the weekly one. When the weekly limit is tighter and at 70% or more, the number switches to it and says so.
 
 Yellow starts at 70%, red at 90%. A faded ring means old data; the reason and the time it was read are shown below it. The widget updates every 5 minutes, on wake, and when the network comes back.
 
 | The widget says | What to do |
 |---|---|
-| not signed in | Sign in to that tool, see the table above |
+| not signed in | Sign in to that tool, see the table above. Claude also shows this when Claude Code uses an API key, which has no plan limits |
 | not installed | Install the tool, see the table above |
 | can't read | The vendor may have changed its output. Please open an issue |
 
@@ -57,6 +74,7 @@ Yellow starts at 70%, red at 90%. A faded ring means old data; the reason and th
 - Claude Code only reports usage as English text, so a wording change there will break the Claude ring until it is fixed here.
 - If Claude's server fails while you are online, Claude Code may print old numbers without saying so.
 - Developed and used on Apple silicon with macOS 27. It compiles for Intel, but has not been run there or on older macOS versions.
+- Tools installed through nvm, volta or bun are not found, and custom proxy or config-folder variables are not passed on.
 - It cannot appear above the lock screen or macOS security dialogs.
 
 ## Development
@@ -83,6 +101,12 @@ Turn off "Open at login", quit, delete the app from Applications, then remove it
 ```bash
 defaults delete local.quota-widget
 ```
+
+## Contributing
+
+Bug reports are welcome, especially from Macs and plans unlike mine: Intel, older macOS, Team plans. If a ring says "can't read", please include the tool's version and its output **with any email or account ID removed**.
+
+If the widget saves you a surprise "limit reached", a star helps other people find it.
 
 ## Disclaimer
 

@@ -80,8 +80,8 @@ func codexWithoutNumbersIsUnreadable(limits: String) {
 
 @Test func claudeResetAcrossNewYear() throws {
     let windows = try claude(
-        "Current week (all models): 5% used · resets Jan 2 at 12:05am (Asia/Saigon)", now: date("2026-12-28T00:00:00Z"))
-    #expect(windows.first?.resetsAt == date("2027-01-01T17:05:00Z"))
+        "Current session: 1% used\nCurrent week (all models): 5% used · resets Jan 2 at 12:05am (Asia/Saigon)", now: date("2026-12-28T00:00:00Z"))
+    #expect(windows.last?.resetsAt == date("2027-01-01T17:05:00Z"))
 }
 
 @Test func claudeUsesTimeZoneInText() throws {
@@ -130,4 +130,42 @@ func antigravityWithoutGeminiNumbersIsUnreadable(groups: String) {
 @Test func antigravityIgnoresWarningsAroundJSON() throws {
     let reply = Data(("warning: something\n" + #"{"command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"window":"weekly","remaining_fraction":1}]}]}}}"# + "\n").utf8)
     #expect(try AntigravityParser.parse(reply) == [QuotaWindow(minutes: 10080, usedPercent: 0, resetsAt: nil)])
+}
+
+// MARK: Không để khung này bị hiểu nhầm là khung khác
+
+@Test func antigravityBucketWithoutNumberIsUnreadable() {
+    #expect(throws: ProviderIssue.unreadable) {
+        try antigravity(#"[{"name":"Gemini Models","buckets":[{"window":"5h","reset_time":"2026-12-23T07:09:49Z"},{"window":"weekly","remaining_fraction":0.8}]}]"#)
+    }
+}
+
+@Test func claudeWeekWithoutSessionIsUnreadable() {
+    #expect(throws: ProviderIssue.unreadable) {
+        try claude("Session now: 95% used\nCurrent week (all models): 18% used · resets Dec 29 at 10am (Asia/Saigon)")
+    }
+}
+
+@Test func codexPutsTheShortWindowFirst() throws {
+    let windows = try codex(#"{"primary":{"usedPercent":8,"windowDurationMins":10080},"secondary":{"usedPercent":40,"windowDurationMins":300}}"#)
+    #expect(windows.map(\.minutes) == [300, 10080])
+}
+
+@Test func antigravitySkipsJSONLogLines() throws {
+    let reply = Data((#"{"level":"info"}"# + "\n" + #"{"command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"window":"5h","remaining_fraction":0.5,"reset_time":"2026-12-23T07:09:49.123Z"}]}]}}}"#).utf8)
+    let windows = try AntigravityParser.parse(reply)
+    #expect(windows.map(\.usedPercent) == [50])
+    #expect(abs(try #require(windows[0].resetsAt).timeIntervalSince(date("2026-12-23T07:09:49Z"))) < 1)
+}
+
+// MARK: Số vô lý
+
+@Test(arguments: [-8400, 1e30, 1001, Double.infinity, Double.nan])
+func impossibleNumbersAreUnreadable(used: Double) {
+    #expect(throws: ProviderIssue.unreadable) { try checked([QuotaWindow(minutes: 300, usedPercent: used, resetsAt: nil)]) }
+}
+
+@Test func roundingNoiseBelowZeroBecomesZero() throws {
+    #expect(try checked([QuotaWindow(minutes: 300, usedPercent: -0.0001, resetsAt: nil)]).map(\.usedPercent) == [0])
+    #expect(try checked([QuotaWindow(minutes: 300, usedPercent: 120, resetsAt: nil)]).map(\.usedPercent) == [120])
 }

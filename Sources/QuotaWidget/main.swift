@@ -1,4 +1,5 @@
 import AppKit
+import QuotaCore
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = Settings()
@@ -6,6 +7,7 @@ import AppKit
     private var panel: OverlayPanel?
     private var menu: StatusMenu?
     private var notifier: Notifier?
+    private var quitSignal: (any DispatchSourceSignal)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let refresher = Refresher(settings: settings)
@@ -17,6 +19,17 @@ import AppKit
         refresher.onSuccess = { notifier.check($0, $1) }
         refresher.start()
         Task { await notifier.start() }
+
+        // `pkill` hoặc tắt máy cũng phải thoát đàng hoàng. Dùng hàm rỗng thay vì SIG_IGN để công cụ con không thừa hưởng.
+        signal(SIGTERM) { _ in }
+        let quitSignal = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        quitSignal.setEventHandler { NSApp.terminate(nil) }
+        quitSignal.resume()
+        self.quitSignal = quitSignal
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        ToolRegistry.shared.stopAll()
     }
 }
 

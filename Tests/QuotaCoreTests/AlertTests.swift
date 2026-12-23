@@ -67,3 +67,18 @@ private func week(_ used: Double) -> QuotaWindow { QuotaWindow(minutes: 10080, u
     #expect(back.title == "Claude quota is back")
     #expect(back.body == "The 5-hour limit has reset: 2% used so far.")
 }
+
+@Test func newWindowAlertsAgainEvenIfTheResetWasNeverSeen() {
+    var tracker = AlertTracker()
+    let later = QuotaWindow(minutes: 300, usedPercent: 96, resetsAt: now.addingTimeInterval(4980 + 5 * 3600))
+    _ = tracker.update(.claude, [short(95)])
+    #expect(tracker.update(.claude, [later]) == [.nearlyOut(.claude, later)])
+    #expect(tracker.update(.claude, [later]) == [])
+}
+
+@Test func smallResetTimeDriftDoesNotRepeat() {
+    var tracker = AlertTracker()
+    _ = tracker.update(.claude, [short(95)])
+    #expect(tracker.update(.claude, [QuotaWindow(minutes: 300, usedPercent: 96, resetsAt: now.addingTimeInterval(5100))]) == [])
+    #expect(tracker.update(.claude, [QuotaWindow(minutes: 300, usedPercent: 96, resetsAt: nil)]) == [])
+}

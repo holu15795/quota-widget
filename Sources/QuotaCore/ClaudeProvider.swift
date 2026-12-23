@@ -31,7 +31,11 @@ public enum ClaudeParser {
             else { return nil }
             return QuotaWindow(minutes: minutes, usedPercent: used, resetsAt: resetDate(in: line, now: now, timeZone: timeZone))
         }
-        guard windows.isEmpty else { return windows }
+        // Có số tuần mà không thấy số phiên là chữ đã đổi; hiện riêng số tuần sẽ bị hiểu nhầm là còn nhiều.
+        if let first = windows.first {
+            guard first.minutes == 300 else { throw ProviderIssue.unreadable }
+            return windows
+        }
         // Khi chưa đăng nhập, lệnh chỉ in chi phí của phiên.
         throw text.contains("Estimated cost:") ? ProviderIssue.notSignedIn : .unreadable
     }

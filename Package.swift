@@ -8,5 +8,6 @@ let package = Package(
         .target(name: "QuotaCore"),
         .executableTarget(name: "QuotaWidget", dependencies: ["QuotaCore"]),
         .testTarget(name: "QuotaCoreTests", dependencies: ["QuotaCore"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "QuotaWidgetTests", dependencies: ["QuotaWidget", "QuotaCore"]),
     ]
 )

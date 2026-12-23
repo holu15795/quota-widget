@@ -83,3 +83,41 @@ private func isRunning(_ marker: String) throws -> Bool {
     let out = try await ToolRunner().run(sh, ["-c", "echo loi >&2; exit 1"], timeout: .seconds(5), includeErrors: true)
     #expect(String(decoding: out, as: UTF8.self) == "loi\n")
 }
+
+// MARK: Không để lại tiến trình
+
+@Test func runStopsChildrenLeftBehindByAFinishedTool() async throws {
+    let out = try await ToolRunner().run(sh, ["-c", "sleep 987.5 >/dev/null 2>&1 & echo xong"], timeout: .seconds(5))
+    #expect(String(decoding: out, as: UTF8.self) == "xong\n")
+    try await Task.sleep(for: .milliseconds(1500))
+    #expect(try !isRunning("sleep 987.5"))
+}
+
+@Test func runReturnsWhenOnlyAChildKeepsTheOutputOpen() async throws {
+    let start = Date()
+    let out = try await ToolRunner().run(sh, ["-c", "sleep 987.625 & echo xong"], timeout: .seconds(10))
+    #expect(String(decoding: out, as: UTF8.self) == "xong\n")
+    #expect(Date().timeIntervalSince(start) < 5)
+    try await Task.sleep(for: .milliseconds(1500))
+    #expect(try !isRunning("sleep 987.625"))
+}
+
+@Test func quittingStopsToolsThatAreStillRunning() async throws {
+    let registry = ToolRegistry()
+    let call = Task { try await ToolRunner(registry: registry).run(sh, ["-c", "trap '' TERM; sleep 987.75 & sleep 987.875"], timeout: .seconds(20)) }
+    try await Task.sleep(for: .milliseconds(700))
+    #expect(try isRunning("sleep 987.875"))
+    registry.stopAll()
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(try !isRunning("sleep 987.75"))
+    #expect(try !isRunning("sleep 987.875"))
+    _ = try? await call.value
+}
+
+@Test func endlessOutputIsCutOff() async throws {
+    let start = Date()
+    await #expect(throws: ProviderIssue.unreadable) {
+        _ = try await ToolRunner().run(URL(fileURLWithPath: "/usr/bin/yes"), ["quota-widget-test"], timeout: .seconds(10))
+    }
+    #expect(Date().timeIntervalSince(start) < 5)
+}

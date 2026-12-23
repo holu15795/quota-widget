@@ -4,14 +4,16 @@ import Foundation
 /// Chạy công cụ dòng lệnh của hãng, có giới hạn thời gian và không để lại tiến trình.
 public struct ToolRunner: Sendable {
     let extraEnvironment: [String: String]
+    let registry: ToolRegistry
 
-    public init(extraEnvironment: [String: String] = [:]) {
+    public init(extraEnvironment: [String: String] = [:], registry: ToolRegistry = .shared) {
         self.extraEnvironment = extraEnvironment
+        self.registry = registry
     }
 
     /// Chạy tới khi công cụ kết thúc và trả về toàn bộ stdout, kèm cả stderr nếu `includeErrors`.
     public func run(_ tool: URL, _ arguments: [String], timeout: Duration, includeErrors: Bool = false) async throws -> Data {
-        try await ToolSession(steps: [], finalID: nil, includeErrors: includeErrors).start(tool, arguments, environment: environment, timeout: timeout)
+        try await ToolSession(steps: [], finalID: nil, includeErrors: includeErrors, registry: registry).start(tool, arguments, environment: environment, timeout: timeout)
     }
 
     /// Nói chuyện bằng JSON từng dòng. Bước có `awaitID` phải được trả lời rồi mới gửi bước kế.
@@ -19,7 +21,7 @@ public struct ToolRunner: Sendable {
     public func converse(
         _ tool: URL, _ arguments: [String], steps: [(line: String, awaitID: Int?)], finalID: Int, timeout: Duration
     ) async throws -> Data {
-        try await ToolSession(steps: steps, finalID: finalID, includeErrors: false).start(tool, arguments, environment: environment, timeout: timeout)
+        try await ToolSession(steps: steps, finalID: finalID, includeErrors: false, registry: registry).start(tool, arguments, environment: environment, timeout: timeout)
     }
 
     private var environment: [String: String] {
@@ -32,9 +34,32 @@ public struct ToolRunner: Sendable {
     }
 }
 
+/// Các công cụ đang chạy, để dừng hết khi app thoát giữa chừng.
+public final class ToolRegistry: @unchecked Sendable {
+    public static let shared = ToolRegistry()
+    private let lock = NSLock()
+    private var groups: Set<pid_t> = []
+
+    public init() {}
+
+    func add(_ pid: pid_t) { lock.withLock { _ = groups.insert(pid) } }
+    func remove(_ pid: pid_t) { lock.withLock { _ = groups.remove(pid) } }
+
+    public func stopAll() {
+        let running = lock.withLock { groups }
+        guard !running.isEmpty else { return }
+        for pid in running { kill(-pid, SIGTERM) }
+        usleep(150_000)
+        for pid in running { kill(-pid, SIGKILL) }
+    }
+}
+
 /// Một lần chạy. Mọi trạng thái chỉ được đụng tới trên `queue`.
 private final class ToolSession: @unchecked Sendable {
+    /// Câu trả lời thật chỉ vài KB; dài hơn mức này là công cụ bị lỗi in lặp.
+    private static let maxOutput = 4 << 20
     private let queue = DispatchQueue(label: "quota.tool")
+    private let registry: ToolRegistry
     private let process = Process()
     private let input = Pipe()
     private let output = Pipe()
@@ -47,7 +72,8 @@ private final class ToolSession: @unchecked Sendable {
     private var continuation: CheckedContinuation<Data, any Error>?
     private var reader: DispatchIO?
 
-    init(steps: [(line: String, awaitID: Int?)], finalID: Int?, includeErrors: Bool) {
+    init(steps: [(line: String, awaitID: Int?)], finalID: Int?, includeErrors: Bool, registry: ToolRegistry) {
+        self.registry = registry
         self.steps = steps
         self.finalID = finalID
         self.includeErrors = includeErrors
@@ -73,9 +99,18 @@ private final class ToolSession: @unchecked Sendable {
         // Công cụ có thể thoát trước khi ta ghi xong; không để SIGPIPE làm tắt cả app.
         _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
 
+        // Công cụ đã thoát mà tiến trình con còn giữ ống thì không đợi con nữa.
+        process.terminationHandler = { _ in
+            self.queue.asyncAfter(deadline: .now() + 0.5) {
+                self.process.terminationHandler = nil
+                self.receive(Data())
+            }
+        }
         do {
             try process.run()
+            registry.add(process.processIdentifier)
         } catch {
+            process.terminationHandler = nil
             finish(.failure(ProviderIssue.notInstalled))
             return
         }
@@ -105,6 +140,10 @@ private final class ToolSession: @unchecked Sendable {
             return
         }
         received.append(chunk)
+        guard received.count <= Self.maxOutput else {
+            finish(.failure(ProviderIssue.unreadable))
+            return
+        }
         guard let finalID else { return }
         while let newline = received[scanned...].firstIndex(of: 0x0A) {
             let line = received[scanned..<newline]
@@ -142,19 +181,16 @@ private final class ToolSession: @unchecked Sendable {
         continuation.resume(with: result)
     }
 
+    /// Dừng cả nhóm tiến trình, kể cả khi công cụ đã tự thoát mà để lại tiến trình con.
+    /// `Process` luôn cho công cụ đứng đầu một nhóm riêng, nên mã nhóm chính là mã tiến trình.
     private func stopProcess() {
         let pid = process.processIdentifier
-        guard pid > 0, process.isRunning else { return }
+        guard pid > 0 else { return }
         try? input.fileHandleForWriting.close()
-        // Khi tiến trình đứng đầu nhóm riêng thì dừng cả nhóm, gồm các tiến trình con của nó.
-        let ownsGroup = getpgid(pid) == pid
-        kill(ownsGroup ? -pid : pid, SIGTERM)
+        kill(-pid, SIGTERM)
         queue.asyncAfter(deadline: .now() + 1) {
-            if ownsGroup {
-                kill(-pid, SIGKILL)
-            } else if self.process.isRunning {
-                kill(pid, SIGKILL)
-            }
+            kill(-pid, SIGKILL)
+            self.registry.remove(pid)
         }
     }
 }

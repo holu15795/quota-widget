@@ -48,6 +48,6 @@ public enum CodexParser {
                 resetsAt: window?.resetsAt.map(Date.init(timeIntervalSince1970:)))
         }
         guard !windows.isEmpty else { throw ProviderIssue.unreadable }
-        return windows
+        return windows.sorted { $0.minutes < $1.minutes }
     }
 }

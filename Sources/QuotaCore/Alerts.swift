@@ -8,7 +8,8 @@ public enum QuotaAlert: Equatable, Sendable {
 /// Nhớ khung nào đã báo để mỗi lần cạn chỉ báo một lần, kể cả sau khi mở lại app.
 /// Báo khi chạm mức đỏ, và chỉ coi là đã hồi khi xuống dưới mức vàng, để số nhấp nhô quanh 90% không báo lặp.
 public struct AlertTracker: Codable, Equatable, Sendable {
-    private var alerted: Set<String> = []
+    private struct Alerted: Codable, Equatable, Sendable { var resetsAt: Date? }
+    private var alerted: [String: Alerted] = [:]
 
     public init() {}
 
@@ -16,11 +17,20 @@ public struct AlertTracker: Codable, Equatable, Sendable {
         windows.compactMap { window in
             let key = "\(id.rawValue)/\(window.minutes)"
             switch level(for: window.usedPercent) {
-            case .critical: return alerted.insert(key).inserted ? .nearlyOut(id, window) : nil
+            case .critical:
+                if let old = alerted[key], !isLater(window, than: old.resetsAt) { return nil }
+                alerted[key] = Alerted(resetsAt: window.resetsAt)
+                return .nearlyOut(id, window)
             case .warning: return nil
-            case .normal: return alerted.remove(key) != nil ? .recovered(id, window) : nil
+            case .normal: return alerted.removeValue(forKey: key) != nil ? .recovered(id, window) : nil
             }
         }
+    }
+
+    /// Giờ hồi dời xa hơn nửa khung nghĩa là khung mới, dù máy ngủ nên không thấy lúc hồi.
+    private func isLater(_ window: QuotaWindow, than old: Date?) -> Bool {
+        guard let old, let new = window.resetsAt else { return false }
+        return new.timeIntervalSince(old) > Double(window.minutes) * 30
     }
 }
 
