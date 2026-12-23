@@ -1,0 +1,24 @@
+{
+ "id": 2,
+ "result": {
+  "ordinaryUsageAllowed": true,
+  "rateLimits": {
+   "limitId": "codex",
+   "limitName": null,
+   "primary": {
+    "usedPercent": 0,
+    "windowDurationMins": 43200,
+    "resetsAt": 1800584986
+   },
+   "secondary": null,
+   "credits": {
+    "hasCredits": false,
+    "unlimited": false,
+    "balance": null
+   },
+   "planType": "free",
+   "rateLimitReachedType": null
+  },
+  "accountId": "00000000-0000-0000-0000-000000000000"
+ }
+}
