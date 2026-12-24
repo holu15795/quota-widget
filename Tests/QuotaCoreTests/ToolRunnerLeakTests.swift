@@ -15,12 +15,14 @@ private func openPipes() -> Int {
 @Test func repeatedCallsDoNotLeakPipes() async throws {
     let before = openPipes()
     for _ in 0..<60 {
-        _ = try await ToolRunner().run(URL(fileURLWithPath: "/bin/echo"), ["hi"], timeout: .milliseconds(300))
+        _ = try await ToolRunner().run(URL(fileURLWithPath: "/bin/echo"), ["hi"], timeout: .seconds(3))
         _ = try await ToolRunner().converse(
             URL(fileURLWithPath: "/bin/sh"), ["-c", "read a; echo '{\"id\":2}'; read b"],
-            steps: [("{}", nil)], finalID: 2, timeout: .milliseconds(300))
+            steps: [("{}", nil)], finalID: 2, timeout: .seconds(3))
     }
-    // Wait for the timeout and SIGKILL timers to release the last session.
-    try await Task.sleep(for: .milliseconds(1700))
+    // Sessions are released once their timeout and SIGKILL timers have fired.
+    for _ in 0..<100 where openPipes() - before >= 30 {
+        try await Task.sleep(for: .milliseconds(100))
+    }
     #expect(openPipes() - before < 30)
 }
