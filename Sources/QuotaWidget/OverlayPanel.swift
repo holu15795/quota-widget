@@ -13,9 +13,9 @@ import SwiftUI
     private var targetAlpha: CGFloat = 1
     private var watchers: Set<AnyCancellable> = []
 
-    init(refresher: Refresher, settings: Settings) {
+    init(refresher: Refresher, settings: Settings, system: SystemMonitor) {
         self.settings = settings
-        hosting = NSHostingView(rootView: QuotaView(refresher: refresher, settings: settings, drag: drag))
+        hosting = NSHostingView(rootView: QuotaView(refresher: refresher, settings: settings, drag: drag, system: system))
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         contentView = hosting
         isOpaque = false
@@ -30,6 +30,9 @@ import SwiftUI
         // When the content changes, resize after SwiftUI has drawn it.
         refresher.objectWillChange.merge(with: settings.objectWillChange)
             .receive(on: RunLoop.main).sink { [weak self] in self?.place() }.store(in: &watchers)
+        // Only a missing GPU changes the height; the numbers themselves do not.
+        system.$stats.map { $0 != nil && $0?.gpu == nil }.removeDuplicates()
+            .receive(on: RunLoop.main).sink { [weak self] _ in self?.place() }.store(in: &watchers)
         settings.$visible.receive(on: RunLoop.main).sink { [weak self] in self?.show($0) }.store(in: &watchers)
         NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .receive(on: RunLoop.main).sink { [weak self] _ in self?.place() }.store(in: &watchers)

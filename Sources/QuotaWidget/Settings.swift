@@ -9,6 +9,8 @@ import QuotaCore
     @Published var opacity: Double { didSet { store.set(opacity, forKey: "darkness") } }
     @Published var enabled: Set<ProviderID> { didSet { store.set(enabled.map(\.rawValue), forKey: "enabled") } }
     @Published var visible: Bool { didSet { store.set(visible, forKey: "visible") } }
+    /// Shows CPU, GPU, memory and disk below the agents.
+    @Published var showSystem: Bool { didSet { store.set(showSystem, forKey: "showSystem") } }
     @Published var language: Language { didSet { store.set(language.rawValue, forKey: "language") } }
     @Published var alerts: Bool { didSet { store.set(alerts, forKey: "alertsOn") } }
 
@@ -21,9 +23,10 @@ import QuotaCore
     }
 
     init() {
-        store.register(defaults: ["darkness": 0.1, "visible": true, "alertsOn": true, "enabled": ProviderID.allCases.map(\.rawValue)])
+        store.register(defaults: ["darkness": 0.1, "visible": true, "alertsOn": true, "showSystem": true, "enabled": ProviderID.allCases.map(\.rawValue)])
         opacity = store.double(forKey: "darkness")
         visible = store.bool(forKey: "visible")
+        showSystem = store.bool(forKey: "showSystem")
         language = store.string(forKey: "language").flatMap(Language.init) ?? Language(preferred: Locale.preferredLanguages)
         alerts = store.bool(forKey: "alertsOn")
         enabled = Set((store.stringArray(forKey: "enabled") ?? []).compactMap(ProviderID.init))

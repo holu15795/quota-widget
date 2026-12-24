@@ -37,6 +37,8 @@ import ServiceManagement
             entry.state = settings.enabled.contains(id) ? .on : .off
         }
         menu.addItem(.separator())
+        add(menu, text(vi: "Thông tin máy (CPU, GPU, RAM, ổ đĩa)", en: "This Mac (CPU, GPU, RAM, disk)"), #selector(toggleSystem)).state = settings.showSystem ? .on : .off
+        menu.addItem(.separator())
         menu.addItem(opacityItem())
         add(menu, text(vi: "Báo khi sắp hết quota", en: "Alert when quota runs low"), #selector(toggleAlerts)).state = settings.alerts ? .on : .off
         add(menu, text(vi: "Mở khi bật máy", en: "Open at login"), #selector(toggleLaunchAtLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -83,6 +85,7 @@ import ServiceManagement
     }
 
     @objc private func toggleVisible() { settings.visible.toggle() }
+    @objc private func toggleSystem() { settings.showSystem.toggle() }
     @objc private func refresh() { refresher.refreshNow() }
     @objc private func opacityChanged(_ sender: NSSlider) { settings.opacity = sender.doubleValue }
     @objc private func quit() { NSApp.terminate(nil) }

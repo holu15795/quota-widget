@@ -3,6 +3,7 @@ import QuotaCore
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = Settings()
+    private let system = SystemMonitor()
     private var refresher: Refresher?
     private var panel: OverlayPanel?
     private var menu: StatusMenu?
@@ -12,7 +13,8 @@ import QuotaCore
     func applicationDidFinishLaunching(_ notification: Notification) {
         let refresher = Refresher(settings: settings)
         self.refresher = refresher
-        panel = OverlayPanel(refresher: refresher, settings: settings)
+        panel = OverlayPanel(refresher: refresher, settings: settings, system: system)
+        system.follow(settings)
         let notifier = Notifier(settings: settings)
         self.notifier = notifier
         menu = StatusMenu(settings: settings, refresher: refresher, notifier: notifier)

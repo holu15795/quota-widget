@@ -6,21 +6,32 @@ import SwiftUI
     @Published var ready = false
 }
 
-/// One ring per agent. The outer ring is the short limit (5 hours), the inner one the long limit (weekly).
+/// One ring per agent, with the Mac's own numbers below.
+/// The outer ring is the short limit (5 hours), the inner one the long limit (weekly).
 struct QuotaView: View {
     static let cornerRadius: CGFloat = 22
 
     @ObservedObject var refresher: Refresher
     @ObservedObject var settings: Settings
     @ObservedObject var drag: DragState
+    /// Not observed here, so its updates every 2 seconds only redraw `SystemPanel`.
+    let system: SystemMonitor
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .circular)
-        TimelineView(.periodic(from: .now, by: 20)) { context in
-            HStack(alignment: .top, spacing: 2) {
-                let shown = refresher.readings.filter { settings.enabled.contains($0.id) }
-                ForEach(shown, id: \.id) { AgentRing(reading: $0, language: settings.language, now: context.date) }
-                if shown.isEmpty { Text(settings.language.text(vi: "Chưa chọn agent nào", en: "No agent selected")).font(.system(size: 11, design: .rounded)) }
+        let shown = refresher.readings.filter { settings.enabled.contains($0.id) }
+        VStack(spacing: 9) {
+            if !shown.isEmpty {
+                TimelineView(.periodic(from: .now, by: 20)) { context in
+                    HStack(alignment: .top, spacing: 2) {
+                        ForEach(shown, id: \.id) { AgentRing(reading: $0, language: settings.language, now: context.date) }
+                    }
+                }
+            }
+            if settings.showSystem {
+                SystemPanel(monitor: system, language: settings.language)
+            } else if shown.isEmpty {
+                Text(settings.language.text(vi: "Chưa chọn agent nào", en: "No agent selected")).font(.system(size: 11, design: .rounded))
             }
         }
         .foregroundStyle(.white)
@@ -126,11 +137,7 @@ private struct AgentRing: View {
     private var issue: String? { reading.issue.map { issueText($0, language: language) } }
 
     private func color(_ window: QuotaWindow?) -> Color {
-        switch level(for: window?.usedPercent ?? 0) {
-        case .normal: reading.id.color
-        case .warning: Color(red: 1, green: 0.82, blue: 0.2)
-        case .critical: Color(red: 1, green: 0.23, blue: 0.2)
-        }
+        level(for: window?.usedPercent ?? 0).color ?? reading.id.color
     }
 
     private var spoken: String {
