@@ -4,7 +4,7 @@
 
 **See how much Claude, Codex and Gemini you have left, without leaving what you're doing.**
 
-A see-through macOS widget that floats above every window.
+A see-through macOS widget that floats above every window. CPU, GPU, memory and disk included.
 
 [![Tests](https://github.com/holu15795/quota-widget/actions/workflows/test.yml/badge.svg)](https://github.com/holu15795/quota-widget/actions/workflows/test.yml)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
@@ -22,6 +22,7 @@ A see-through macOS widget that floats above every window.
 - **It stays out of the way.** Clicks pass straight through, and it fades when your pointer reaches it so you can read what's underneath.
 - **It never touches your credentials.** No tokens, no cookies, no Keychain. It runs each vendor's own command-line tool, the one you signed in to yourself, and reads what it prints.
 - **It costs no quota.** It never sends a prompt to a model.
+- **It watches your Mac too.** CPU, GPU, memory and free disk space sit right below. One click in the menu hides them.
 - **It warns you in time.** One notification when a limit reaches 90%, another when it's back.
 - **It's small.** Native Swift with no third-party dependencies. English and Vietnamese.
 
@@ -63,6 +64,20 @@ The number in the middle is the percentage **used** of the shortest limit, norma
 
 Yellow starts at 70%, red at 90%. A faded ring means old data; the reason and the time it was read are shown below it. The widget updates every 5 minutes, on wake, and when the network comes back. Gemini waits a minute longer after waking or reconnecting, so its tool does not renew the sign-in at the same moment as the Antigravity app; the two can otherwise sign each other out.
 
+### The Mac's own numbers
+
+The bars update every 2 seconds, and stop while the widget is hidden or the screen is off.
+
+| Bar | What it shows | When it changes colour |
+|---|---|---|
+| CPU, GPU | How busy they are | Never; running at full speed is normal |
+| RAM | Memory used, counted like Activity Monitor | When macOS itself reports that memory is short, not when it looks full |
+| Disk | Free space, including what macOS can clear by itself | Yellow at 90% full, red at 95% |
+
+To hide them, untick "This Mac" in the menu. There is no temperature, because macOS has no official way to read it.
+
+### If something is missing
+
 | The widget says | What to do |
 |---|---|
 | not signed in | Sign in to that tool, see the table above. Claude also shows this when Claude Code uses an API key, which has no plan limits |
@@ -86,7 +101,7 @@ swift test
 ./scripts/build-app.sh
 ```
 
-`Sources/QuotaCore` finds the tools, runs them and reads their output. `Sources/QuotaWidget` is the window, menu and notifications.
+`Sources/QuotaCore` finds the tools, runs them and reads their output, and reads the Mac's own counters. `Sources/QuotaWidget` is the window, menu and notifications.
 
 To change the icon, edit `scripts/make-icon.swift`, then run:
 
