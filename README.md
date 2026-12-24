@@ -61,7 +61,7 @@ Command-line tools are looked up in `/opt/homebrew/bin`, `/usr/local/bin` and `~
 
 The number in the middle is the percentage **used** of the shortest limit, normally the 5-hour one; any other limit is named below it. The outer ring is that limit and the inner ring is the weekly one. When the weekly limit is tighter and at 70% or more, the number switches to it and says so.
 
-Yellow starts at 70%, red at 90%. A faded ring means old data; the reason and the time it was read are shown below it. The widget updates every 5 minutes, on wake, and when the network comes back.
+Yellow starts at 70%, red at 90%. A faded ring means old data; the reason and the time it was read are shown below it. The widget updates every 5 minutes, on wake, and when the network comes back. Gemini waits a minute longer after waking or reconnecting, so its tool does not renew the sign-in at the same moment as the Antigravity app; the two can otherwise sign each other out.
 
 | The widget says | What to do |
 |---|---|

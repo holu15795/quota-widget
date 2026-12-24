@@ -66,4 +66,68 @@ private actor FakeProvider: QuotaProvider {
         #expect(issue(refresher) == .unreadable)
         #expect(used(refresher) != 1e30)
     }
+
+    // The Antigravity app renews its sign-in when the network returns. Asking its tool at the same moment
+    // can make the two overwrite each other's Keychain entry, which signs the tool out.
+
+    private func claudeAndGemini() -> (claude: FakeProvider, gemini: FakeProvider, refresher: Refresher) {
+        let claude = FakeProvider([1], delay: 10), gemini = FakeProvider([2], id: .antigravity, delay: 10)
+        return (claude, gemini, Refresher(settings: Settings(), providers: [claude, gemini], settleDelay: .milliseconds(800)))
+    }
+
+    @Test func geminiIsAskedAtOnceOnLaunch() async throws {
+        let (_, gemini, refresher) = claudeAndGemini()
+        refresher.networkChanged(online: true)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(await gemini.calls == 1)
+    }
+
+    @Test func geminiWaitsAfterTheNetworkReturns() async throws {
+        let (claude, gemini, refresher) = claudeAndGemini()
+        refresher.networkChanged(online: false)
+        refresher.networkChanged(online: true)
+        refresher.refreshOnSchedule()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(await claude.calls >= 1)
+        #expect(await gemini.calls == 0)
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(await gemini.calls == 1)
+    }
+
+    /// The 5-minute timer also fires while the Mac is briefly awake in the background, and right after waking.
+    @Test func geminiWaitsDuringSleepAndAfterWaking() async throws {
+        let (claude, gemini, refresher) = claudeAndGemini()
+        refresher.goingToSleep()
+        refresher.networkChanged(online: false)
+        refresher.networkChanged(online: true)
+        refresher.refreshOnSchedule()
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(await claude.calls >= 1)
+        #expect(await gemini.calls == 0)
+        refresher.wokeUp()
+        refresher.refreshOnSchedule()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(await gemini.calls == 0)
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(await gemini.calls == 1)
+    }
+
+    @Test func geminiIsAskedAtOnceWhenTheUserAsks() async throws {
+        let (_, gemini, refresher) = claudeAndGemini()
+        refresher.networkChanged(online: false)
+        refresher.networkChanged(online: true)
+        refresher.refreshNow()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(await gemini.calls == 1)
+    }
+
+    @Test func geminiShowsOfflineWhileWaiting() async throws {
+        let (_, gemini, refresher) = claudeAndGemini()
+        refresher.networkChanged(online: false)
+        refresher.networkChanged(online: true)
+        refresher.networkChanged(online: false)
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(await gemini.calls == 0)
+        #expect(refresher.readings.first { $0.id == .antigravity }?.issue == .offline)
+    }
 }
