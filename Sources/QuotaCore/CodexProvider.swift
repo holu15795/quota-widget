@@ -17,7 +17,7 @@ public struct CodexProvider: QuotaProvider {
         let reply = try await ToolRunner().converse(
             tool, ["app-server"],
             steps: [
-                (#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"quota-widget","version":"1.0"}}}"#, 1),
+                (#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"quota-widget","version":"1.0.1"}}}"#, 1),
                 (#"{"method":"initialized"}"#, nil),
                 (#"{"id":2,"method":"account/rateLimits/read"}"#, nil),
             ],
